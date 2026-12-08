@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrelinhas</title>
+<style>
+/* ===== PALETA E TIPOGRAFIA (edite aqui) ===== */
+:root{--f:#142D27;--m:#17243A;--p:#F1E8D8;--o:#C5A46D;--b:#FAF7F0;
+--serif:"Cormorant Garamond","Iowan Old Style",Georgia,serif;
+--read:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(ellipse at 50% 25%,#1f4a3f 0,var(--f) 48%,var(--m) 100%) fixed;color:var(--b);font-family:var(--read);min-height:100vh;overflow-x:hidden}
+canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:0}
+.screen{display:none;position:relative;z-index:1;min-height:100vh;padding:56px 22px 40px;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.screen.on{display:flex;animation:fade 1.1s both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(2.4rem,9vw,4.2rem);letter-spacing:.28em;margin:22px 0 6px;padding-left:.28em}
+.sub{font-style:italic;color:var(--o);margin-bottom:22px}
+.lead{max-width:30em;line-height:1.75;opacity:.92;margin-bottom:26px}
+.hint{font-size:.85rem;opacity:.65;margin-top:18px}
+.btn{font-family:var(--serif);font-size:1.05rem;letter-spacing:.14em;color:var(--f);background:linear-gradient(#d6b987,var(--o));border:0;border-radius:2px;padding:14px 28px;cursor:pointer;box-shadow:0 6px 22px #0006;transition:transform .3s,box-shadow .3s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px #0008}
+.btn.ghost{background:transparent;color:var(--o);border:1px solid var(--o);padding:9px 14px;font-size:.9rem;letter-spacing:.05em;box-shadow:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--o);outline-offset:3px}
+/* envelope */
+.env{position:relative;width:min(320px,78vw);aspect-ratio:3/2;margin:10px 0 18px;filter:drop-shadow(0 28px 34px #000a)}
+.env .back,.env .front,.env .flap{position:absolute;inset:0}
+.env .back{background:#cdbb94;border-radius:3px}
+.env .front{background:linear-gradient(#e6d8b9,#d5c4a0);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%);z-index:2}
+.env .flap{height:58%;bottom:auto;background:linear-gradient(#ebdec2,#d2c19b);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform 1.3s cubic-bezier(.6,0,.2,1);z-index:3}
+.env .seal{position:absolute;left:50%;top:56%;width:15%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);z-index:4;background:radial-gradient(circle at 35% 30%,#e9d3a2,var(--o) 55%,#8c6f3d);box-shadow:0 3px 8px #0008,inset 0 0 6px #5a431d;transition:opacity 1.1s,transform 1.1s,filter 1.1s}
+.env .seal::after{content:"E";position:absolute;inset:0;display:grid;place-items:center;font-family:var(--serif);color:#6f5527;font-size:1.3rem}
+.env.open .flap{transform:rotateX(180deg)}
+.env.open .seal{opacity:0;transform:translate(-50%,-50%) scale(1.7);filter:blur(7px)}
+.env.sm{width:min(150px,38vw);margin:0}.env.sm .seal::after{font-size:.8rem}
+.env.sm .flap{transition:none}
+/* escolha / charada */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:10px 0 24px}
+.grid button{background:none;border:0;cursor:pointer;color:var(--o);font-family:var(--serif);font-size:1.1rem;display:grid;gap:8px;justify-items:center;transition:transform .3s}
+.grid button:hover{transform:translateY(-4px)}
+.card{max-width:34em;background:#faf7f01a;border:1px solid #c5a46d66;border-radius:3px;padding:30px 24px;backdrop-filter:blur(3px)}
+.card h2{font-family:var(--serif);font-weight:500;font-size:1.6rem;color:var(--o);margin-bottom:14px}
+.card p.r{font-size:1.15rem;line-height:1.75;font-style:italic;margin-bottom:22px}
+.card input{width:100%;max-width:300px;padding:12px;font:inherit;text-align:center;background:#faf7f012;color:var(--b);border:0;border-bottom:1px solid var(--o);margin-bottom:18px}
+#msg{min-height:3.4em;margin-top:16px;line-height:1.6;color:#e4d3ae}
+/* carta */
+#s-letter{justify-content:flex-start;padding-bottom:110px}
+.paper{width:100%;max-width:700px;text-align:left;color:#2b2822;padding:clamp(28px,7vw,64px);border-radius:2px;box-shadow:0 30px 70px #000a;
+background:var(--p) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+animation:reveal 2s ease both}
+@keyframes reveal{from{clip-path:inset(0 0 100% 0);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
+.paper h2{font-family:var(--serif);font-weight:500;font-size:clamp(1.7rem,6vw,2.4rem);line-height:1.2;color:var(--f);text-align:center;margin-bottom:6px}
+.paper .orn{text-align:center;color:var(--o);letter-spacing:.6em;margin-bottom:28px}
+.paper p{font-size:clamp(1.05rem,3.6vw,1.2rem);line-height:1.9;margin-bottom:1.3em}
+.paper p:first-of-type::first-letter{font-family:var(--serif);font-size:3.4em;float:left;line-height:.8;padding:6px 8px 0 0;color:var(--f)}
+.w{opacity:0;animation:wi 1s ease forwards}
+@keyframes wi{to{opacity:1}}
+.paper.all .w{animation:none;opacity:1}
+.refl{margin:2em 0;padding:1.2em 0 1.2em 1.3em;border-left:2px solid var(--o);font-family:var(--serif);font-style:italic;font-size:clamp(1.25rem,4.4vw,1.5rem);line-height:1.6;color:var(--f)}
+.inv{margin-top:2.4em;padding-top:1.6em;border-top:1px solid #c5a46d99}
+.inv h3{font-family:var(--serif);font-weight:600;font-size:1.15rem;letter-spacing:.12em;color:var(--f);margin-bottom:1em}
+.sig{margin-top:2.4em}.sig b{font-family:var(--serif);font-size:1.5rem;font-weight:600;color:var(--f)}
+.sig small{display:block;line-height:1.6;opacity:.8}.sig q{display:block;margin-top:1.6em;font-style:italic;font-size:.95rem;opacity:.85}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:none;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px;background:#0f1d2ae6}
+.bar.on{display:flex}
+#prog{position:fixed;top:0;left:0;height:3px;width:0;background:var(--o);z-index:9}
+#aud{position:fixed;top:10px;right:10px;z-index:8;display:flex;gap:8px;align-items:center;font-size:.85rem}
+#aud input{width:80px;accent-color:var(--o)}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}.w{opacity:1}}
+@media print{body{background:#fff}canvas,#aud,.bar,#prog{display:none!important}.screen{display:none!important}#s-letter{display:block!important;padding:0}.paper{box-shadow:none;animation:none;max-width:none}.w{opacity:1;animation:none}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<canvas id="fx"></canvas>
+<div id="aud"><button class="btn ghost" id="mute" type="button">Ouvir ambiente</button><input id="vol" type="range" min="0" max="100" value="40" aria-label="Volume"></div>
+
+<!-- 1. ABERTURA -->
+<section class="screen on" id="s-intro">
+  <div class="env" id="env"><div class="back"></div><div class="flap"></div><div class="front"></div><div class="seal"></div></div>
+  <h1>ENTRELINHAS</h1>
+  <p class="sub">Algumas palavras que talvez você precise ler antes que o ano termine.</p>
+  <p class="lead">“Nem tudo o que vivemos encontra palavras imediatamente. Algumas coisas precisam de tempo, silêncio e coragem para serem compreendidas.”</p>
+  <button class="btn" id="go" type="button">ABRIR MINHA EXPERIÊNCIA</button>
+  <p class="hint">Prepare alguns minutos para você. Esta experiência foi preparada com cuidado.</p>
+</section>
+
+<!-- 2. ESCOLHA (só aparece se o link não indicar a carta, ex.: index.html#3) -->
+<section class="screen" id="s-pick">
+  <p class="lead">Escolha o envelope que foi preparado para você.</p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<!-- 3. CHARADA -->
+<section class="screen" id="s-riddle">
+  <div class="card">
+    <h2 id="rt"></h2><p class="r" id="rq"></p>
+    <input id="ans" type="text" autocomplete="off" aria-label="Sua resposta" placeholder="Sua resposta">
+    <div><button class="btn" id="chk" type="button">REVELAR</button></div>
+    <p id="msg" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- 4. CARTA -->
+<section class="screen" id="s-letter">
+  <article class="paper" id="paper"></article>
+</section>
+<div class="bar" id="bar">
+  <button class="btn ghost" id="b-all" type="button">Ler carta completa</button>
+  <button class="btn ghost" id="b-refl" type="button">Voltar à reflexão</button>
+  <button class="btn ghost" id="b-print" type="button">Imprimir esta carta</button>
+</div>
+
+<script>
+/* =========================================================
+   CONTEÚDO — edite livremente. Cada carta:
+   t título | r charada | a respostas aceitas (sem acento/maiúscula)
+   ok feedback ao acertar | p parágrafos | q reflexão | i frase de convite
+   ATENÇÃO: revise cada texto para que corresponda à história real da paciente.
+   As charadas são simbólicas; troque-as por lembranças compartilhadas, sem dados identificáveis.
+   ========================================================= */
+const L=[
+{t:`Quando você começou a se escolher`,
+ r:`Tenho dentes, mas não mordo. Abro caminhos sem sair do lugar, e quem me carrega decide o que abrir e o que manter fechado. O que sou?`,
+ a:[`chave`,`a chave`],ok:`Às vezes, o que abre uma porta é pequeno e cabe na palma da mão.`,
+ p:[`Há começos que não fazem barulho. Acontecem numa tarde comum, quando alguém percebe que a própria vida também tem uma voz — ainda tímida, ainda aprendendo a falar.`,
+ `Ao longo deste ano, vimos o quanto foi desafiador construir autonomia em meio a vínculos que, ao mesmo tempo, sustentam e prendem. Depender emocionalmente de outras pessoas nem sempre é fraqueza; muitas vezes foi o único caminho que se conhecia. Mas chega um momento em que a pergunta muda: o que eu também preciso?`,
+ `Você deseja uma vida em que as suas escolhas tenham lugar. E ainda está elaborando como reconhecer o que sente sem esperar permissão. Esse intervalo entre o desejo e a elaboração não é atraso: é o território onde as escolhas se formam.`,
+ `Quero reconhecer cada pequeno gesto. Cada vez que você parou para ouvir a si mesma, cada necessidade que ousou nomear, ainda que em voz baixa. Recomeçar não exige ter todas as respostas; exige apenas dar o próximo passo com alguma honestidade.`,
+ `Viktor Frankl lembrava que, entre aquilo que nos acontece e aquilo que fazemos com isso, existe um espaço de liberdade. Mesmo quando a história familiar parece decidida, há um território interior em que se pode dizer: isto também é meu.`],
+ q:`Em que momento você começou a perceber que também precisava ser uma escolha na sua própria vida?`,
+ i:`Talvez ainda haja, nesse recomeço, escolhas que queiram ser ditas em voz alta.`},
+
+{t:`Quando o amor não deve custar a si mesma`,
+ r:`Sou feito de você, mas só mostro o que está diante de mim. Quando você desvia o olhar, não pergunto por quê. O que sou?`,
+ a:[`espelho`,`o espelho`],ok:`Há olhares que só se encontram quando paramos para nos ver.`,
+ p:[`Amar também é uma forma de atenção. E há quem aprenda a dedicar toda a sua atenção ao outro, até esquecer onde guardou a própria.`,
+ `Nesta caminhada, falamos sobre o desejo de ser reconhecida, sobre o medo de perder quem importa e sobre as inseguranças que surgem justamente onde mais nos importamos. Nada disso fala de falta de valor. Fala de alguém que quer vínculo e ainda está aprendendo a permanecer inteira dentro dele.`,
+ `Entre amar alguém e abandonar a si mesma existe uma linha fina, e você tem aprendido a enxergá-la. Perceber isso já é uma mudança, mesmo quando ela ainda não se traduz em tudo o que você gostaria.`,
+ `Há pequenas conquistas que merecem registro: o momento em que você hesitou antes de ceder, a pergunta que fez a si mesma antes de responder ao outro, a identidade que decidiu preservar.`,
+ `Para Frankl, amar é alcançar o outro no que ele tem de singular. Isso só se sustenta quando também existe alguém ali para ser vista. Relações mais conscientes nascem de duas liberdades, não de uma só que se encolhe.`],
+ q:`Quantas vezes você tentou compreender o outro sem reservar o mesmo espaço para compreender a si mesma?`,
+ i:`Talvez ainda haja, nas suas relações, perguntas que mereçam um espaço só seu para serem pensadas.`},
+
+{t:`Aquilo que o dinheiro não conseguiu resolver`,
+ r:`Sou pequena quando chego. Não aceito pressa, peço tempo, água e cuidado, e só dou sombra a quem esperou por mim. O que sou?`,
+ a:[`semente`,`a semente`,`arvore`,`uma semente`],ok:`O que cresce com consistência raramente faz barulho.`,
+ p:[`Há conquistas que chegam com a promessa silenciosa de que, agora, tudo ficará seguro. E há dias em que descobrimos que a segurança que procurávamos não cabia numa conta, num objeto ou num número.`,
+ `Conversamos sobre a distância entre conquistar algo e conseguir sustentá-lo, e sobre decisões tomadas depressa, sem planejamento — talvez porque, naquele momento, havia uma necessidade emocional pedindo resposta mais urgente do que qualquer cálculo.`,
+ `Aqui não existe tribunal. Olhar para trás sem se punir é um ato de maturidade: permite aprender com o que aconteceu sem transformar o erro em sentença.`,
+ `Reconheço o seu esforço de organizar, de perguntar antes de decidir, de tolerar a espera. São gestos discretos, mas é com eles que a responsabilidade vai ganhando forma.`,
+ `Frankl chamava de responsabilidade a resposta que damos à vida em cada situação. Não importa quanto já se ganhou ou perdeu; importa a pergunta que a vida faz agora e a resposta que você escolhe dar a ela.`],
+ q:`Não é apenas sobre aquilo que você conquistou, mas sobre o que deseja construir com aquilo que ainda tem.`,
+ i:`Talvez ainda valha a pena olhar, com calma, para o que você deseja construir e para o jeito de sustentar isso.`},
+
+{t:`O que ainda merece ser cuidado`,
+ r:`Existo entre dois lugares. Não sou de lá nem de cá, mas sem mim ninguém atravessa. Muita gente me teme até ver o outro lado. O que sou?`,
+ a:[`ponte`,`a ponte`],ok:`Atravessar não exige certeza do outro lado; exige só o próximo passo.`,
+ p:[`O futuro costuma chegar aos nossos pensamentos antes de chegar à vida real — e, às vezes, chega carregado de perguntas sem resposta.`,
+ `Ao longo do ano, falamos sobre a dificuldade de conviver com a incerteza e sobre o quanto o medo do que vem pode pedir pressa ou querer decidir por nós. Reconhecer esses padrões, com curiosidade em vez de dureza, é um dos trabalhos mais delicados que existem.`,
+ `Você deseja segurança; o que ainda se elabora é a convivência com aquilo que não se pode prever. Os dois movimentos cabem na mesma pessoa.`,
+ `Percebo os pequenos avanços: o instante de respirar antes de agir, o projeto que passou a ter nome, a escolha feita um pouco menos por receio e um pouco mais por vontade.`,
+ `Frankl dizia que é a vida que nos questiona, e que cabe a nós responder. Responder não significa controlar. Significa escolher, dentro do possível, aquilo que tem sentido para você — mesmo sem garantias.`],
+ q:`Você não precisa controlar todos os acontecimentos para começar a escolher como deseja responder à vida.`,
+ i:`Talvez ainda existam projetos e receios que queiram ser conversados antes que o ano se feche.`},
+
+{t:`A coragem de colocar limites`,
+ r:`Posso estar aberta ou fechada, e ninguém entra sem que você permita. Nem toda vez que me fecho é para sempre. O que sou?`,
+ a:[`porta`,`a porta`],ok:`Uma porta que se fecha também pode ser um modo de proteger o que mora dentro.`,
+ p:[`Dizer “não” costuma ser a menor das palavras e, para algumas pessoas, a mais pesada de carregar.`,
+ `Trabalhamos o receio de decepcionar, a vontade de ser compreendida e o hábito de engolir o que se sente para que o ambiente permaneça tranquilo. Esse cuidado com os outros revela sensibilidade; ele só precisa de espaço para incluir você também.`,
+ `Colocar limite não é se afastar. Posicionar-se é permanecer na relação sem desaparecer dela, e relações saudáveis costumam suportar a verdade de quem participa delas. Reciprocidade se constrói com duas vozes.`,
+ `Quero reconhecer cada vez que você identificou um limite seu, mesmo quando o disse com a voz trêmula, ou apenas para si.`,
+ `Para Frankl, a liberdade interior é aquela que ninguém pode tirar: a de escolher a atitude diante do que vivemos. Um limite é uma dessas atitudes, um modo de cuidar daquilo que tem valor.`],
+ q:`Quantas vezes você silenciou aquilo que sentia para não provocar desconforto em alguém?`,
+ i:`Talvez ainda haja palavras guardadas que mereçam encontrar um lugar seguro para serem ditas.`},
+
+{t:`A pessoa que você ainda está descobrindo`,
+ r:`Já me leram em silêncio muitas vezes e ainda tenho páginas em branco. Quem me escreve é você, e ainda não cheguei ao fim. O que sou?`,
+ a:[`historia`,`a historia`,`minha historia`,`a minha historia`,`vida`,`a vida`],ok:`Algumas páginas só se escrevem quando se vive o suficiente para ter o que contar.`,
+ p:[`Muitas pessoas passam anos tentando se parecer com quem esperavam que fossem, até perceberem que a pergunta mais importante é outra: quem sou eu quando ninguém está esperando nada?`,
+ `Falamos sobre a influência das experiências familiares, sobre a vontade de ser aceita e reconhecida, e sobre momentos difíceis que ajudaram a formar você sem precisar defini-la. A sua história é muito maior do que as dificuldades que atravessou.`,
+ `Você tem o direito de construir uma trajetória própria. Isso não exige romper com tudo nem negar de onde veio; exige apenas que o seu caminho também possa levar a sua assinatura.`,
+ `Reconheço o cuidado com que você tem olhado para si mesma: com mais curiosidade, com menos pressa de se corrigir.`,
+ `Frankl acreditava que o sentido não se inventa, se encontra: no que criamos, no que vivemos e na atitude com que enfrentamos o inevitável. Ainda há escolhas à frente, e é nelas que pode morar o sentido.`],
+ q:`Talvez você não precise se transformar em outra pessoa. Talvez precise descobrir quem consegue ser quando começa a viver com mais liberdade.`,
+ i:`Talvez ainda haja, nessa descoberta, capítulos que peçam companhia para serem lidos.`}
+];
+const ROM=["I","II","III","IV","V","VI"];
+const $=id=>document.getElementById(id);
+const RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+let cur=0;
+
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("on"));$(id).classList.add("on");
+  $("bar").classList.toggle("on",id==="s-letter");scrollTo(0,0);$("prog").style.width="0"}
+
+/* ---- Áudio (somente após clique voluntário) ---- */
+let ac,master,playing=false,timer;
+/* Ambiente calmo: notas suaves de piano-sino (pentatônica de Ré) com reverb longo e um pad grave muito discreto.
+   Para deixar ainda mais sutil, reduza PEAK; para notas mais espaçadas, aumente GAP. */
+const NOTES=[293.66,329.63,369.99,440,493.88,587.33],PEAK=.07,GAP=3200;
+function note(){const f=NOTES[Math.floor(Math.random()*NOTES.length)],t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(PEAK,t+.9);g.gain.exponentialRampToValueAtTime(.0001,t+7);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+7.2)}
+function schedule(){clearTimeout(timer);if(!playing)return;timer=setTimeout(()=>{note();schedule()},2800+Math.random()*GAP)}
+function startAudio(){
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0;
+    const len=ac.sampleRate*4,ir=ac.createBuffer(2,len,ac.sampleRate);
+    for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+    const rev=ac.createConvolver(),wet=ac.createGain(),lp=ac.createBiquadFilter();rev.buffer=ir;wet.gain.value=.9;lp.type="lowpass";lp.frequency.value=1600;
+    master.connect(lp);master.connect(rev);rev.connect(wet);wet.connect(lp);lp.connect(ac.destination);
+    [146.83,220].forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.value=f;g.gain.value=.018;o.connect(g);g.connect(master);o.start()})}
+  ac.resume();playing=true;setVol();note();schedule();$("mute").textContent="Silenciar"}
+function setVol(){if(master)master.gain.setTargetAtTime(playing?$("vol").value/100:0,ac.currentTime,.4);schedule()}
+function paperSound(){if(!ac||!playing)return;const n=ac.sampleRate*.5,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=b;f.type="bandpass";f.frequency.value=1200;g.gain.value=.05;s.connect(f);f.connect(g);g.connect(ac.destination);s.start()}
+$("mute").onclick=()=>{if(!ac)return startAudio();playing=!playing;setVol();$("mute").textContent=playing?"Silenciar":"Ouvir ambiente"};
+$("vol").oninput=()=>{if(ac&&!playing){playing=true;$("mute").textContent="Silenciar"}setVol()};
+
+/* ---- Fluxo ---- */
+$("go").onclick=()=>{$("go").disabled=true;$("env").classList.add("open");paperSound();
+  setTimeout(()=>{const n=parseInt(location.hash.replace("#",""),10);
+    if(n>=1&&n<=L.length)openRiddle(n-1);else{buildPick();show("s-pick")}},RM?50:1900)};
+function buildPick(){const g=$("grid");g.innerHTML="";L.forEach((_,i)=>{const b=document.createElement("button");b.type="button";
+  b.innerHTML=`<div class="env sm"><div class="back"></div><div class="flap"></div><div class="front"></div><div class="seal"></div></div><span>${ROM[i]}</span>`;
+  b.onclick=()=>openRiddle(i);g.appendChild(b)})}
+function openRiddle(i){cur=i;$("rt").textContent="Carta "+ROM[i];$("rq").textContent=L[i].r;$("ans").value="";$("msg").textContent="";show("s-riddle");$("ans").focus({preventScroll:true})}
+function check(){const v=norm($("ans").value);if(!v)return;
+  if(L[cur].a.includes(v)){$("msg").textContent=L[cur].ok;paperSound();setTimeout(()=>showLetter(cur),RM?50:2200)}
+  else $("msg").textContent="Talvez a resposta esteja em algum detalhe da nossa caminhada. Respire, relembre e tente novamente."}
+$("chk").onclick=check;$("ans").onkeydown=e=>{if(e.key==="Enter")check()};
+
+/* ---- Carta: texto aparece palavra a palavra ---- */
+let n=0;
+function words(t){return t.split(" ").map(w=>`<span class="w" style="animation-delay:${(RM?0:(n++*.05)).toFixed(2)}s">${w} </span>`).join("")}
+function showLetter(i){const c=L[i];n=0;const P=$("paper");P.classList.remove("all");
+  P.innerHTML=`<h2>${c.t}</h2><div class="orn">✦</div>`+
+   c.p.map(x=>`<p>${words(x)}</p>`).join("")+
+   `<div class="refl" id="refl">${words(c.q)}</div>`+
+   `<div class="inv"><h3>AINDA TEMOS ALGUMAS PÁGINAS PARA ESCREVER.</h3>`+
+   `<p>${words("Antes que este ano termine, gostaria de lhe fazer um convite: que possamos reservar mais alguns momentos para essa caminhada. "+c.i+" Ainda existem coisas que merecem ser conversadas, sentimentos que precisam encontrar espaço e reflexões que talvez não devam ficar para depois.")}</p>`+
+   `<p>${words("Não se trata de terminar o ano com tudo resolvido. Trata-se de não abandonar aquilo que começamos a construir.")}</p>`+
+   `<p>${words("Se fizer sentido para você, gostaria de encontrá-la em nossas últimas sessões deste ano.")}</p></div>`+
+   `<div class="sig"><p>Com carinho e respeito pela sua caminhada,</p><b>Macs Wellison</b><small>Psicólogo Clínico e Organizacional<br>CRP 02/28926</small>`+
+   `<q>“Cada pessoa encontra seu próprio caminho. O importante é não deixar de se perguntar pelo sentido daquilo que está vivendo.”</q></div>`;
+  show("s-letter")}
+$("b-all").onclick=()=>$("paper").classList.add("all");
+$("b-refl").onclick=()=>$("refl").scrollIntoView({behavior:RM?"auto":"smooth",block:"center"});
+$("b-print").onclick=()=>{$("paper").classList.add("all");setTimeout(()=>print(),100)};
+addEventListener("scroll",()=>{const h=document.documentElement;$("prog").style.width=(h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight)*100)+"%"},{passive:true});
+
+/* ---- Partículas douradas discretas ---- */
+(function(){if(RM)return;const c=$("fx"),x=c.getContext("2d");let W,H,ps=[];
+  function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener("resize",rs);
+  for(let i=0;i<38;i++)ps.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,v:Math.random()*.25+.05,a:Math.random()*6});
+  (function f(){x.clearRect(0,0,W,H);ps.forEach(p=>{p.y-=p.v;p.a+=.015;if(p.y<-5){p.y=H+5;p.x=Math.random()*W}
+    x.fillStyle=`rgba(197,164,109,${.15+.25*Math.abs(Math.sin(p.a))})`;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()});requestAnimationFrame(f)})()})();
+</script>
+</body>
+</html>
